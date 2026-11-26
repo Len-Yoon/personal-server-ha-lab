@@ -8,4 +8,4 @@ Mac의 `orbstack` 로컬 socket, Docker, OpenSSL이 필요함. 저장소 루트�
 
 공유 런타임은 `../ha_runtime`에 있음. 운영 활성화는 차단되어 있으며 기존 운영 Dockerfile/배포 설정은 변경하지 않음. PG 모드에서 commit 결과가 모호하면 같은 요청을 재시도하며 SQLite/JSON으로 fallback하지 않음. 외부 결과의 exactly-once 및 진행 중 효과 중단은 별도 운영 fencing/대사 설계가 필요함.
 
-개발·검증 범위와 잔여 작업은 [구현 기록](../../../docs/20261126_N100이중화_검증결과.md)에 구분함.
+개발·검증 범위와 잔여 작업은 [구현 기록](../../../README.md#validation)에 구분함.
