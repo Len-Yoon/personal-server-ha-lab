@@ -16,6 +16,8 @@
 
 [구조와 복구 흐름](#architecture) · [어려움과 배운 점](#lessons) · [검증 결과](#validation) · [면접 설명](#interview) · [재현 방법](#reproduction)
 
+---
+
 <a name="architecture"></a>
 
 ## 🏗️ 어떤 구조로 이중화했나
@@ -31,6 +33,8 @@
 | Standby | Linux VM B · PostgreSQL 17 | A의 WAL을 동기 복제하고 적용. 격리와 복제 조건을 충족할 때 승격 후보 |
 | 복구 제어 | Windows 쓰기 권한 서비스 · 격리 확인 서비스 · 복구 조정기 | VM 격리, 두 DB의 상태, 쓰기 권한 및 종료·기동 기록 대조 |
 
+<br>
+
 | 앱 | 제공 기능 |
 |---|---|
 | Portal | 개인 서비스 접속과 상태 확인 |
@@ -45,6 +49,8 @@
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>🔀 공개 요청과 PostgreSQL 쓰기·복제</strong></summary>
 
@@ -56,6 +62,8 @@
 PostgreSQL 권한 검사에는 현재 쓰기 세대와 노드를 포함함. 이전 세대의 권한이나 대기 노드가 유효한 writer처럼 동작하는 상황을 막기 위한 설계임. [DB 쓰기 권한 강제 코드](infra/k8s/ha_runtime/enforcement.sql)
 
 </details>
+
+<br>
 
 <details>
 <summary><strong>▶️ A 재기동과 중단된 기동 기록 인계</strong></summary>
@@ -72,6 +80,8 @@ Windows 예약 작업의 역할은 등록된 두 VM을 B → A 순서로 시작�
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>🔄 A 장애 시 B 승격과 새 A 재합류</strong></summary>
 
@@ -83,6 +93,8 @@ Windows 예약 작업의 역할은 등록된 두 VM을 B → A 순서로 시작�
 승격하기 전 A를 차단하는 이유는 PostgreSQL 두 노드가 각각 기록을 받아 서로 다른 상태로 갈라지는 문제를 방지하기 위해서임. 승격 후에는 B의 데이터를 기준으로 새 대기를 재구성함. [B 인계 코드](infra/k8s/ha_control/native_b_recovery.py) · [격리 시험 결과](#validation)
 
 </details>
+
+<br>
 
 <details>
 <summary><strong>📐 장애 범위와 단일 운영으로 복귀한 이유</strong></summary>
@@ -97,6 +109,8 @@ Windows 예약 작업의 역할은 등록된 두 VM을 B → A 순서로 시작�
 [어려움과 배운 점](#lessons) · [검증 결과와 확인 필요 항목](#validation)
 
 </details>
+
+---
 
 <a name="lessons"></a>
 
@@ -113,6 +127,8 @@ Windows 예약 작업의 역할은 등록된 두 VM을 B → A 순서로 시작�
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>⏱️ Windows 권한 조회가 6초를 넘겨 복구가 멈춘 문제</strong></summary>
 
@@ -121,6 +137,8 @@ Windows 예약 작업의 역할은 등록된 두 VM을 B → A 순서로 시작�
 제한 시간은 유지하고, 기존 Windows 연결 안에서 갱신과 겹쳤던 읽기만 한 번 더 확인하도록 변경함. 최종 권한과 DB 복제 증거도 다시 대조함. 실제 재확인은 약 4.4~4.5초였고, 기존 기동 이력을 연결해 앱 7개와 내부 브로커를 기동한 뒤 Portal 외부 응답을 확인함. **전체 시간을 늘리기 전에 어느 경계를 오갈 때 지연되는지 나눠 측정하는 방법**을 배움. [운영 측정과 복구 사례](https://github.com/Len-Yoon/personal-server/blob/434f0785a5b205cf769fe327d1e92f05c83a4b15/docs/portfolio-devops.md)
 
 </details>
+
+<br>
 
 <details>
 <summary><strong>🔒 두 노드가 동시에 DB를 쓰는 상황을 막는 문제</strong></summary>
@@ -131,6 +149,8 @@ A의 응답이 끊겨도 A가 중지됐거나 쓰기 권한을 잃었다는 증�
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>🧾 기동 명령의 응답이 끊기고 일부 앱만 준비된 문제</strong></summary>
 
@@ -140,6 +160,8 @@ A의 응답이 끊겨도 A가 중지됐거나 쓰기 권한을 잃었다는 증�
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>🔗 DB 복구와 외부 서비스 복구를 구분한 문제</strong></summary>
 
@@ -148,6 +170,8 @@ DB가 정상이어도 Telegram이나 현대차 API 호출의 과거 결과가 �
 **DB 복원, 앱 생존 여부, 외부 자격 증명, 실제 업무 처리 결과는 각각 확인해야 한다**는 점을 배움. 운영 복귀에서는 암호화 DB 백업을 별도 환경에서 복원 검증하고 A·B 기동 기록을 VM 밖에 보존한 뒤 VM과 디스크를 정리함. [운영 복귀 검증](#validation)
 
 </details>
+
+---
 
 <a name="validation"></a>
 
@@ -168,6 +192,8 @@ DB가 정상이어도 Telegram이나 현대차 API 호출의 과거 결과가 �
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>🧪 HA 운영에서 확인이 남은 범위</strong></summary>
 
@@ -180,12 +206,16 @@ DB가 정상이어도 Telegram이나 현대차 API 호출의 과거 결과가 �
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>📎 검증 근거 읽는 법</strong></summary>
 
 격리 DB 승격은 복제와 역할 전환의 검증 자료임. 운영 기록은 N100의 A 단일 쓰기, B 동기 대기와 앱 복구의 증거임. 원본 CI와 이 저장소의 자동 테스트는 코드 경로의 재현 근거로 사용함.
 
 </details>
+
+<br>
 
 <details>
 <summary><strong>↩️ 단일 구성 운영 복귀 이후 확인한 결과</strong></summary>
@@ -203,6 +233,8 @@ DB가 정상이어도 Telegram이나 현대차 API 호출의 과거 결과가 �
 
 </details>
 
+---
+
 <a name="interview"></a>
 
 ## 🎙️ 면접에서 설명하는 법
@@ -213,6 +245,8 @@ DB가 정상이어도 Telegram이나 현대차 API 호출의 과거 결과가 �
 > Intel N100 한 대에서 운영하던 개인 서버를 Hyper-V Linux VM 두 대로 옮겼습니다. A는 앱 7개와 PostgreSQL 쓰기를 담당했고, B는 WAL을 동기 복제했습니다. 가장 어려웠던 점은 작은 장비에서 평상시 운영과 장애 복구 때 필요한 자원을 모두 확보하는 것이었습니다. 여기에 Windows 권한 조회 지연까지 겹쳐 복구가 중간에 멈췄습니다. Windows 내부 조회와 SSH 시간을 나눠 보고, 같은 연결에서 읽기만 재확인한 뒤 기존 기동 기록으로 앱 7개와 Portal을 재개했습니다. 격리 시험에서는 A를 중지하고 B를 실제로 승격한 뒤 새 A를 대기로 재합류시켰습니다. 실험에서 얻은 결과를 보존하고, 실제 운영은 장비 자원과 복구 복잡도를 고려해 단일 구성으로 돌렸습니다.
 
 </details>
+
+<br>
 
 <details>
 <summary><strong>❓ 추가 질문과 답변</strong></summary>
@@ -228,6 +262,8 @@ DB가 정상이어도 Telegram이나 현대차 API 호출의 과거 결과가 �
 [검증 결과와 확인 필요 사항](#validation)
 
 </details>
+
+---
 
 <a name="reproduction"></a>
 
@@ -246,6 +282,8 @@ DB가 정상이어도 Telegram이나 현대차 API 호출의 과거 결과가 �
 | [n100_ha_pg_lab.py](infra/k8s/tools/n100_ha_pg_lab.py) | 독립 실행 가능한 PostgreSQL 동기 복제·단절 시험 |
 
 </details>
+
+<br>
 
 <details>
 <summary><strong>🐍 이 저장소에서 실행하는 회귀 테스트</strong></summary>
@@ -266,6 +304,8 @@ python3 -B -m unittest -q \
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>🐘 격리 PostgreSQL 실험 재현</strong></summary>
 
@@ -279,12 +319,16 @@ python3 -B infra/k8s/tools/n100_ha_pg_lab.py
 
 </details>
 
+<br>
+
 <details>
 <summary><strong>🧩 원본 체크아웃에서 재현하는 전체 앱 통합</strong></summary>
 
 앱 7개를 함께 사용하는 `ha-lab/run.py`와 `ha-package/build.py`는 원본 애플리케이션 소스·Dockerfile·특정 Git 커밋을 참조함. 전체 앱 통합 실험이나 이미지 생성은 [personal-server](https://github.com/Len-Yoon/personal-server)를 받아 [SOURCE_REVISION](SOURCE_REVISION)의 커밋과 대응해 수행함. 이 별도 저장소에는 원본 앱 소스, 운영 파일 및 자동 배포 워크플로를 보관하지 않음.
 
 </details>
+
+---
 
 ## 🔎 기준 자료
 
